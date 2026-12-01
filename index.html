@@ -7,7 +7,6 @@
   <link rel="icon" type="image/webp" href="logo-sylvani.png">
   <meta name="description" content="Layanan pengaduan dan masukan pasien RSU Sylvani.">
   
-
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -272,8 +271,8 @@
   <!-- FOOTER -->
   <footer>
     <div class="copyright-text">
-    &copy; Dimas Herdiansyah. All rights reserved.
-  </div>
+      &copy; <span id="tahun"></span> Dimas Herdiansyah. All rights reserved.
+    </div>
   </footer>
 
   <!-- JAVASCRIPT EMAILJS -->
@@ -292,7 +291,7 @@
     const btn = document.getElementById('btn-kirim');
     const statusBox = document.getElementById('status');
 
-    // Set tahun berjalan di footer
+    // Set tahun berjalan di footer (Sekarang sudah ada id="tahun" di HTML)
     document.getElementById('tahun').textContent = new Date().getFullYear();
 
     let sedangMengirim = false;
@@ -329,6 +328,7 @@
       kategori.innerHTML = '<option value="">-- Pilih Jenis Pengaduan --</option>';
 
       if (pilihan && pilihanKategori[pilihan]) {
+        // Isi option baru
         pilihanKategori[pilihan].forEach(function (item) {
           const option = document.createElement("option");
           option.value = item;
@@ -336,11 +336,15 @@
           kategori.appendChild(option);
         });
 
+        // Munculkan dropdown kedua
         kategoriGroup.style.display = "block";
         kategori.disabled = false;
+        kategori.setAttribute("required", "required"); // Pastikan required
       } else {
+        // Sembunyikan jika tidak ada pilihan
         kategoriGroup.style.display = "none";
         kategori.disabled = true;
+        kategori.removeAttribute("required");
       }
     });
 
@@ -421,6 +425,8 @@
           
           // Sembunyikan kembali dropdown kedua
           kategoriGroup.style.display = "none";
+          kategori.disabled = true;
+          kategori.innerHTML = '<option value="">-- Pilih Jenis Pengaduan --</option>';
         } else {
           throw new Error('EmailJS memberikan respons yang tidak diharapkan.');
         }
