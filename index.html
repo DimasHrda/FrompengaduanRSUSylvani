@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaduan Pasien - RSU Sylvani</title>
+  <link rel="icon" type="image/webp" href="asset/img/logo-sylvani.png">
+  <meta name="description" content="Layanan pengaduan dan masukan pasien RSU Sylvani.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="asset/css/style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <img src="asset/img/logo-sylvani.png" alt="Logo RSU Sylvani">
+    </div>
+    <div class="brand-text">
+      <h1>RSU Sylvani</h1>
+      <p>Layanan Pengaduan Pasien</p>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <h2>Sampaikan Pengaduan Anda</h2>
+      <p>
+        Kami mendengarkan setiap masukan dan pengaduan untuk meningkatkan kualitas pelayanan kesehatan RSU Sylvani.
+      </p>
+    </div>
+  </section>
+
+  <!-- FORM -->
+  <main>
+    <div class="card">
+      <div class="card-head">
+        <h3>Formulir Pengaduan</h3>
+        <p class="description">
+          Silakan lengkapi formulir di bawah ini. Identitas dan pengaduan Anda akan dijaga kerahasiaannya.
+        </p>
+      </div>
+
+      <form id="form-pengaduan" novalidate>
+
+        <div class="form-group">
+          <label for="nama">Nama Lengkap <span class="req">*</span></label>
+          <input type="text" id="nama" name="nama" placeholder="Masukkan nama Anda" maxlength="100" required aria-required="true">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email <span class="req">*</span></label>
+            <input type="email" id="email" name="email" placeholder="contoh@email.com" maxlength="150" required aria-required="true">
+          </div>
+
+          <div class="form-group">
+            <label for="telepon">Nomor Telepon <span class="req">*</span></label>
+            <input type="tel" id="telepon" name="telepon" placeholder="08xxxxxxxxxx" maxlength="20" required aria-required="true">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="jenis_pengaduan">Kategori Pengaduan <span class="req">*</span></label>
+          <select id="jenis_pengaduan" required aria-required="true">
+            <option value="">-- Pilih Kategori --</option>
+            <option value="Medis">Medis</option>
+            <option value="Non Medis">Non Medis</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="kategori_detail_group" style="display: none;">
+          <label for="kategori">Jenis Pengaduan Spesifik <span class="req">*</span></label>
+          <select id="kategori" name="kategori" required disabled>
+            <option value="">-- Pilih Jenis Pengaduan --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="pesan">Isi Pengaduan <span class="req">*</span></label>
+          <textarea id="pesan" name="pesan" placeholder="Tuliskan pengaduan atau masukan Anda secara detail..." maxlength="3000" required aria-required="true"></textarea>
+        </div>
+
+        <!-- Honeypot anti-spam -->
+        <div class="honeypot" aria-hidden="true">
+          <label for="website">Jangan isi kolom ini</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="privacy-note">
+          <strong>Perhatian:</strong> Harap tidak mencantumkan kata sandi, nomor identitas, atau informasi medis pribadi yang tidak diperlukan dalam formulir ini.
+        </div>
+
+        <button type="submit" class="btn" id="btn-kirim">
+          <span class="btn-label">Kirim Pengaduan</span>
+        </button>
+
+      </form>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="copyright-text">
+      &copy; <span id="tahun"></span> DHVORA Studio. All rights reserved.
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT EMAILJS -->
+  <script>
+    // ============================================
+    // KONFIGURASI EMAILJS
+    // ============================================
+    const EMAILJS_PUBLIC_KEY = 'cN85HA4qDcYhRr6L0';
+    const EMAILJS_SERVICE_ID = 'service_tx4cqlj';
+    const EMAILJS_TEMPLATE_ID = 'template_vkqknq9';
+
+    // ============================================
+    // INISIALISASI
+    // ============================================
+    const form = document.getElementById('form-pengaduan');
+    const btn = document.getElementById('btn-kirim');
+    const statusBox = document.getElementById('status');
+
+    document.getElementById('tahun').textContent = new Date().getFullYear();
+
+    let sedangMengirim = false;
+
+    if (typeof emailjs !== 'undefined') {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    } else {
+      console.error('EmailJS SDK tidak berhasil dimuat.');
+    }
+
+    // ============================================
+    // LOGIKA DROPDOWN BERTINGKAT
+    // ============================================
+    const jenisPengaduan = document.getElementById("jenis_pengaduan");
+    const kategori = document.getElementById("kategori");
+    const kategoriGroup = document.getElementById("kategori_detail_group");
+
+    const pilihanKategori = {
+      "Medis": [
+        "Pelayanan Medis", "Pelayanan Keperawatan", "UGD", "POLI",
+        "Ruangan Lantai 2", "Ruangan Lantai 3", "Ruangan Lantai 4", "Ruangan Lantai 5",
+        "Ruang Operasi", "Ruang Bersalin", "Farmasi", "Laboraturium", "Radiologi"
+      ],
+      "Non Medis": [
+        "Resepsionis", "Administrasi", "Fasilitas", "Kebersihan", "Lainnya"
+      ]
+    };
+
+    jenisPengaduan.addEventListener("change", function () {
+      const pilihan = this.value;
+
+      kategori.innerHTML = '<option value="">-- Pilih Jenis Pengaduan --</option>';
+
+      if (pilihan && pilihanKategori[pilihan]) {
+        pilihanKategori[pilihan].forEach(function (item) {
+          const option = document.createElement("option");
+          option.value = item;
+          option.textContent = item;
+          kategori.appendChild(option);
+        });
+
+        kategoriGroup.style.display = "block";
+        kategoriGroup.classList.remove("is-visible");
+        void kategoriGroup.offsetWidth;
+        kategoriGroup.classList.add("is-visible");
+
+        kategori.disabled = false;
+        kategori.setAttribute("required", "required");
+        kategori.setAttribute("aria-required", "true");
+      } else {
+        kategoriGroup.style.display = "none";
+        kategoriGroup.classList.remove("is-visible");
+        kategori.disabled = true;
+        kategori.removeAttribute("required");
+        kategori.removeAttribute("aria-required");
+      }
+    });
+
+    // ============================================
+    // FUNGSI MENAMPILKAN STATUS
+    // ============================================
+    function tampilkanStatus(pesan, tipe) {
+      statusBox.textContent = pesan;
+      statusBox.className = 'status ' + tipe;
+      statusBox.style.display = 'block';
+    }
+
+    // ============================================
+    // PROSES PENGIRIMAN FORM
+    // ============================================
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (sedangMengirim) return;
+
+      if (typeof emailjs === 'undefined') {
+        tampilkanStatus('Sistem gagal memuat EmailJS. Periksa koneksi internet Anda.', 'gagal');
+        return;
+      }
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+
+      if (document.getElementById('website').value !== '') {
+        return;
+      }
+
+      const nama = document.getElementById('nama').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const telepon = document.getElementById('telepon').value.trim();
+      const jenis = document.getElementById('jenis_pengaduan').value;
+      const detailKategori = document.getElementById('kategori').value;
+      const pesan = document.getElementById('pesan').value.trim();
+
+      if (!nama || !email || !telepon || !jenis || !detailKategori || !pesan) {
+        tampilkanStatus('Mohon lengkapi seluruh kolom yang wajib diisi.', 'gagal');
+        return;
+      }
+
+      const templateParams = {
+        nama: nama,
+        email: email,
+        telepon: telepon,
+        kategori: `${jenis} - ${detailKategori}`,
+        pesan: pesan,
+        waktu: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+      };
+
+      sedangMengirim = true;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Mengirim Pengaduan...';
+      statusBox.style.display = 'none';
+
+      try {
+        const response = await emailjs.send(
+          EMAILJS_SERVICE_ID,
+          EMAILJS_TEMPLATE_ID,
+          templateParams
+        );
+
+        if (response.status === 200) {
+          tampilkanStatus('Pengaduan berhasil dikirim. Terima kasih atas masukan Anda kepada RSU Sylvani.', 'sukses');
+          form.reset();
+
+          kategoriGroup.style.display = "none";
+          kategoriGroup.classList.remove("is-visible");
+          kategori.disabled = true;
+          kategori.innerHTML = '<option value="">-- Pilih Jenis Pengaduan --</option>';
+        } else {
+          throw new Error('EmailJS memberikan respons yang tidak diharapkan.');
+        }
+
+      } catch (error) {
+        console.error('EMAILJS ERROR:', error);
+        const pesanError = error.text || error.message || 'Kesalahan tidak diketahui';
+        tampilkanStatus('Pengaduan gagal dikirim. Silakan coba kembali. Detail: ' + pesanError, 'gagal');
+      } finally {
+        sedangMengirim = false;
+        btn.disabled = false;
+        btn.textContent = 'Kirim Pengaduan';
+      }
+    });
+  </script>
+</body>
+</html>
